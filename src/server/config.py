@@ -1,7 +1,11 @@
 import logging
-
-from common.config import LOG_FILE, LOG_LEVEL
+import socket
+from common.config import DEFAULT_PORT, LOG_FILE, LOG_LEVEL
 from common.logger import setup_logging
+
+
+SERVER = socket.gethostbyname(socket.gethostname())
+ADDR = (SERVER, DEFAULT_PORT)
 
 # --- Affichage (Viewer) ---
 WINDOW_TITLE = "Remote Desktop"

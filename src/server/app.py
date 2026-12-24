@@ -1,8 +1,13 @@
 import socket
 import threading
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
-from common.config import DISCONNECT_MESSAGE
-from common.network import recv_packet
+from common.config import DISCONNECT_MESSAGE, FORMAT
+from common.network import recv_packet, send_packet
+
+
+agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
+agents_lock = threading.Lock()
+running = True
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -12,15 +17,71 @@ def main(argv: list[str] | None = None) -> None:
     start_server()
 
 
-def handle_agent(connection, address) -> None:
-    logger.info(f"[NEW CONNECTION], {address} connected")
+def accept_loop(server_sock: socket.socket) -> None:
+    """Tourne en arrière-plan pour accepter les connexions des agents."""
+    agent_id = 1
+    while running:
+        try:
+            conn, addr = server_sock.accept()
+            with agents_lock:
+                agents[agent_id] = (conn, addr)
+            logger.info(f"Agent {agent_id} connecté depuis {addr[0]}:{addr[1]}")
+            agent_id += 1
+        except OSError:
+            break
+
+
+def command_loop(server_sock: socket.socket) -> None:
+    """Tourne dans le thread principal pour lire tes commandes."""
+    global running
+    while running:
+        cmd = input("server> ").strip().lower().split(" ")
+        if cmd[0] == "list":
+            with agents_lock:
+                if not agents:
+                    logger.info("Aucun agent connecté.")
+                for aid, (_, addr) in agents.items():
+                    logger.info(f"Agent {aid} : {addr[0]}:{addr[1]}")
+
+        elif cmd[0] == "interact" and cmd[1] == "agent" and cmd[2].isnumeric():
+            with agents_lock:
+                if not agents:
+                    logger.info("Aucun agent connecté")
+                elif int(cmd[2]) > len(agents):
+                    logger.info(
+                        "L'agent n'existe pas taper la commande list pour avoir les agents disponibles"
+                    )
+                else:
+                    for aid, (sock, addr) in agents.items():
+                        if aid == int(cmd[2]):
+                            logger.info(f"connection à l'agent {cmd[2]}")
+                            handle_agent(aid, sock, addr)
+                            break
+
+        elif cmd[0] == "exit":
+            logger.info("Arrêt du serveur...")
+            running = False
+            server_sock.close()
+            break
+
+        elif cmd == [""]:
+            continue
+
+        else:
+            logger.warning(f"Commande inconnue : {' '.join(cmd)} (commandes : list, exit)")
+
+
+def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) -> None:
     connected = True
     while connected:
-        msg = recv_packet(connection).decode("utf-8")
+        cmd = input(f"rat agent {aid}>").strip().lower().encode(FORMAT)
+        send_packet(connection, cmd)
+        msg = recv_packet(connection).decode(FORMAT)
         if msg == DISCONNECT_MESSAGE:
+            logger.warning("l'agent c'est déconnecté")
             connected = False
-        print(f"[{address}]{msg}")
-    connection.close()
+            break
+        logger.info(f"[{address}]{msg}")
 
 
 def start_server() -> None:
@@ -29,8 +90,10 @@ def start_server() -> None:
     server.bind(ADDR)
     server.listen()
     logger.info(f"[listening] le serveur ecoute en {SERVER}:{DEFAULT_PORT}")
-    while True:
-        connection, address = server.accept()
-        thread = threading.Thread(target=handle_agent, args=(connection, address))
-        thread.start()
-        logger.info(f"[ACTIVE AGENT] {threading.activeCount() - 1}")
+    listener_thread = threading.Thread(
+        target=accept_loop,
+        args=(server,),
+        daemon=True,
+    )
+    listener_thread.start()
+    command_loop(server)

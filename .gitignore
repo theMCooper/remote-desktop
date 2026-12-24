@@ -7,5 +7,6 @@ __pycache__/
 *.db
 *.sqlite3
 report.pdf
+*.nix
 app.log
 .env

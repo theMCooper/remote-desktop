@@ -43,20 +43,15 @@ def command_loop(server_sock: socket.socket) -> None:
                 for aid, (_, addr) in agents.items():
                     logger.info(f"Agent {aid} : {addr[0]}:{addr[1]}")
 
-        elif cmd[0] == "interact" and cmd[1] == "agent" and cmd[2].isnumeric():
+        elif len(cmd) == 3 and cmd[0] == "interact" and cmd[1] == "agent" and cmd[2].isnumeric():
             with agents_lock:
-                if not agents:
-                    logger.info("Aucun agent connecté")
-                elif int(cmd[2]) > len(agents):
-                    logger.info(
-                        "L'agent n'existe pas taper la commande list pour avoir les agents disponibles"
-                    )
-                else:
-                    for aid, (sock, addr) in agents.items():
-                        if aid == int(cmd[2]):
-                            logger.info(f"connection à l'agent {cmd[2]}")
-                            handle_agent(aid, sock, addr)
-                            break
+                agent = agents.get(int(cmd[2]))
+            if agent is None:
+                logger.info("L'agent n'existe pas, tapez 'list' pour voir les agents disponibles.")
+            else:
+                sock, addr = agent
+                logger.info(f"Connexion à l'agent {cmd[2]}")
+                handle_agent(int(cmd[2]), sock, addr)
 
         elif cmd[0] == "exit":
             logger.info("Arrêt du serveur...")
@@ -72,16 +67,25 @@ def command_loop(server_sock: socket.socket) -> None:
 
 
 def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) -> None:
-    connected = True
-    while connected:
-        cmd = input(f"rat agent {aid}>").strip().lower().encode(FORMAT)
-        send_packet(connection, cmd)
-        msg = recv_packet(connection).decode(FORMAT)
-        if msg == DISCONNECT_MESSAGE:
-            logger.warning("l'agent c'est déconnecté")
-            connected = False
+    """fonction qui sert à envoyé des commande à l'agent"""
+    while True:
+        cmd = input(f"rat agent {aid}> ").strip().lower().encode(FORMAT)
+        try:
+            send_packet(connection, cmd)
+            msg = recv_packet(connection).decode(FORMAT)
+        except (ConnectionError, OSError):
+            logger.warning(f"Connexion perdue avec l'agent {aid}")
             break
-        logger.info(f"[{address}]{msg}")
+
+        if msg == DISCONNECT_MESSAGE:
+            logger.warning(f"L'agent {aid} s'est déconnecté")
+            break
+        logger.info(f"[{address}] {msg}")
+
+    # Nettoyage propre si l'agent est déconnecté
+    connection.close()
+    with agents_lock:
+        agents.pop(aid, None)
 
 
 def start_server() -> None:

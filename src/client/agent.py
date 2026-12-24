@@ -2,11 +2,11 @@ import socket
 import time
 from client.config import ADDR, logger
 from common.config import DISCONNECT_MESSAGE, FORMAT
-from common.network import recv_packet, send_packet
-
+from common.protocol import TYPE_FILE, TYPE_IMAGE, TYPE_TEXT, send_message, recv_message
 
 AGENT_COMMANDS: dict[str, str] = {
     "help": "Affiche la liste des commandes disponibles.",
+    "shutdown": "Déconnecte et éteins l'agent",
     "download <chemin>": "Récupère un fichier de la machine cible vers le serveur.",
     "upload <src> <dst>": "Envoie un fichier du serveur vers la machine cible.",
     "shell": "Ouvre un shell interactif (bash sur Linux, cmd sur Windows).",
@@ -19,7 +19,6 @@ AGENT_COMMANDS: dict[str, str] = {
     "webcam_stream": "Diffuse en direct le flux vidéo de la webcam.",
     "record_audio <sec>": "Enregistre l'audio à l'aide du microphone.",
 }
-running = True
 
 
 def main() -> None:
@@ -56,24 +55,28 @@ def connect_agent(retry_delay: int = 20) -> socket.socket:
 
 def executive_loop():
     """fonction qui execute les cmd du serveur"""
-    running = True
-    while running:
-        connection = connect_agent()
-        connected = True
-        while connected:
-            cmd = recv_packet(connection).decode(FORMAT).split(" ")
+    connection = connect_agent()
+    while True:
+        type_msg, data_msg = recv_message(connection)
+        if type_msg == TYPE_TEXT:
+            cmd = data_msg.decode(FORMAT).split(" ")
             if cmd[0] == "help":
-                send_packet(connection, get_agent_help().encode(FORMAT))
-            elif cmd[0] == "exit":
-                send_packet(connection, DISCONNECT_MESSAGE.encode(FORMAT))
+                send_message(connection, TYPE_TEXT, get_agent_help().encode(FORMAT))
+            elif cmd[0] == "shutdown":
+                send_message(connection, TYPE_TEXT, DISCONNECT_MESSAGE.encode(FORMAT))
                 connection.close()
-                connected = False
+                break
             elif cmd[0] == "":
-                send_packet(connection, "".encode(FORMAT))
+                send_message(connection, TYPE_TEXT, "".encode(FORMAT))
             else:
-                send_packet(
+                send_message(
                     connection,
+                    TYPE_TEXT,
                     f"Commande inconnue : {' '.join(cmd)} : taper help pour la iste des commande".encode(
                         FORMAT
                     ),
                 )
+        elif type_msg == TYPE_FILE:
+            pass
+        elif type_msg == TYPE_IMAGE:
+            pass

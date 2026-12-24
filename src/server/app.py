@@ -2,8 +2,7 @@ import socket
 import threading
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
-from common.network import recv_packet, send_packet
-
+from common.protocol import send_message, recv_message, TYPE_FILE, TYPE_TEXT, TYPE_IMAGE
 
 agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
 agents_lock = threading.Lock()
@@ -25,9 +24,9 @@ def accept_loop(server_sock: socket.socket) -> None:
             conn, addr = server_sock.accept()
             with agents_lock:
                 agents[agent_id] = (conn, addr)
-            logger.info(f"Agent {agent_id} connecté depuis {addr[0]}:{addr[1]}")
             agent_id += 1
         except OSError:
+            logger.warning("impossible d'accepter les connecions des agents")
             break
 
 
@@ -67,25 +66,38 @@ def command_loop(server_sock: socket.socket) -> None:
 
 
 def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) -> None:
-    """fonction qui sert à envoyé des commande à l'agent"""
-    while True:
+    """fonction qui sert à envoyé et recevoir  des message de l'agent"""
+    connected = True
+    while connected:
         cmd = input(f"rat agent {aid}> ").strip().lower().encode(FORMAT)
+        if cmd.decode(FORMAT) == "exit":
+            break
         try:
-            send_packet(connection, cmd)
-            msg = recv_packet(connection).decode(FORMAT)
+            send_message(connection, TYPE_TEXT, cmd)
+            msg_type, data = recv_message(connection)
         except (ConnectionError, OSError):
             logger.warning(f"Connexion perdue avec l'agent {aid}")
+            connected = False
             break
+        if msg_type == TYPE_TEXT:
+            txt = data.decode(FORMAT)
+            if txt == DISCONNECT_MESSAGE:
+                logger.warning(f"L'agent {aid} s'est déconnecté")
+                connected = False
+                break
+            else:
+                logger.info(txt)
+        elif msg_type == TYPE_FILE:
+            pass
+        elif msg_type == TYPE_IMAGE:
+            pass
+        else:
+            logger.warning("le type du message pas pris en charge")
 
-        if msg == DISCONNECT_MESSAGE:
-            logger.warning(f"L'agent {aid} s'est déconnecté")
-            break
-        logger.info(f"[{address}] {msg}")
-
-    # Nettoyage propre si l'agent est déconnecté
-    connection.close()
-    with agents_lock:
-        agents.pop(aid, None)
+    if not connected:
+        connection.close()
+        with agents_lock:
+            agents.pop(aid, None)
 
 
 def start_server() -> None:

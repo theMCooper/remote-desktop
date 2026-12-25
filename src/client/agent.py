@@ -1,6 +1,7 @@
 from pathlib import Path
 import socket
 import time
+import psutil
 from client.config import ADDR, logger
 from common.config import DISCONNECT_MESSAGE, FORMAT
 from common.protocol import (
@@ -13,6 +14,7 @@ from common.protocol import (
     recv_message,
     read_file_bytes,
 )
+
 
 AGENT_COMMANDS: dict[str, str] = {
     "help": "Affiche la liste des commandes disponibles.",
@@ -36,6 +38,16 @@ def main() -> None:
     logger.info("lancement de l'agent")
     executive_loop()
     logger.info("fermeture de l'agent")
+
+
+def get_network_config() -> str:
+    """Retourne toutes les interfaces réseau et leurs adresses (Windows & Linux)."""
+    lines = []
+    for interface, addrs in psutil.net_if_addrs().items():
+        lines.append(f"[{interface}]")
+        for addr in addrs:
+            lines.append(f"  - {addr.family.name} : {addr.address}")
+    return "\n".join(lines)
 
 
 def get_agent_help() -> str:
@@ -83,12 +95,16 @@ def executive_loop():
                     send_message(connection, f"{TYPE_FILE}:download/{chemin.name}", file_data)
                 except FileNotFoundError as err:
                     send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
+
             elif len(cmd) == 3 and cmd[0] == "upload":
                 src = cmd[1]
                 dst = cmd[2]
                 send_message(connection, TYPE_TEXT, f"{TYPE_FILE}:{src}:{dst}".encode(FORMAT))
+            elif cmd[0] == "ipconfig":
+                send_message(connection, TYPE_TEXT, get_network_config().encode(FORMAT))
             elif cmd[0] == "":
                 send_message(connection, TYPE_TEXT, "".encode(FORMAT))
+
             else:
                 send_message(
                     connection,

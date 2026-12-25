@@ -13,23 +13,7 @@ from common.protocol import (
     recv_message,
     read_file_bytes,
 )
-from controller import *
-
-AGENT_COMMANDS: dict[str, str] = {
-    "help": "Affiche la liste des commandes disponibles.",
-    "shutdown": "Déconnecte et éteins l'agent",
-    "download <chemin>": "Récupère un fichier de la machine cible vers le serveur.",
-    "upload <src> <dst>": "Envoie un fichier du serveur vers la machine cible.",
-    "shell": "Ouvre un shell interactif (bash sur Linux, cmd sur Windows).",
-    "ipconfig": "Affiche la configuration réseau de la machine cible.",
-    "screenshot": "Prend une capture d'écran de la machine cible.",
-    "search <nom>": "Recherche un fichier sur la machine cible.",
-    "hashdump": "Récupère la base SAM (Windows) ou le fichier shadow (Linux).",
-    "keylogger": "Enregistre les frappes clavier de la machine cible.",
-    "webcam_snapshot": "Prend une photo à l'aide de la webcam.",
-    "webcam_stream": "Diffuse en direct le flux vidéo de la webcam.",
-    "record_audio <sec>": "Enregistre l'audio à l'aide du microphone.",
-}
+from client.controller import get_network_config, search_file, run_shell, get_agent_help, hashdump
 
 
 def main() -> None:
@@ -108,4 +92,4 @@ def executive_loop():
             pass
 
         else:
-           send_message(connection, TYPE_ERROR, "Type du message pas pris en charge".encode(FORMAT))
+            send_message(connection, TYPE_ERROR, "Type du message pas pris en charge".encode(FORMAT))

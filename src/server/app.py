@@ -3,6 +3,8 @@ import threading
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
 from common.protocol import TYPE_ERROR, send_message, recv_message, TYPE_FILE, TYPE_TEXT, TYPE_IMAGE
+from pathlib import Path
+
 
 agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
 agents_lock = threading.Lock()
@@ -69,7 +71,7 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
     """fonction qui sert à envoyé et recevoir  des message de l'agent"""
     connected = True
     while connected:
-        cmd = input(f"rat agent {aid}> ").strip().lower().encode(FORMAT)
+        cmd = input(f"rat agent {aid}> ").strip().encode(FORMAT)
         if cmd.decode(FORMAT) == "exit":
             break
         try:
@@ -91,9 +93,9 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
             err = data.decode(FORMAT)
             logger.warning(err)
         elif msg_type.startswith(TYPE_FILE):
-            filename = msg_type.split(":")[1]
-            with open(filename, "wb") as f:
-                f.write(data)
+            chemin = Path(msg_type.split(":")[1])
+            chemin.parent.mkdir(parents=True, exist_ok=True)
+            chemin.write_bytes(data)
         elif msg_type == TYPE_IMAGE:
             with open("screenshoot.jpg", "wb") as f:
                 f.write(data)

@@ -1,3 +1,4 @@
+from pathlib import Path
 import socket
 import time
 from client.config import ADDR, logger
@@ -76,8 +77,9 @@ def executive_loop():
                 break
             elif len(cmd) == 2 and cmd[0] == "download":
                 try:
-                    file_data = read_file_bytes(cmd[1])
-                    send_message(connection, f"{TYPE_FILE}:{cmd[1]}", file_data)
+                    chemin = Path(cmd[1])
+                    file_data = read_file_bytes(str(chemin))
+                    send_message(connection, f"{TYPE_FILE}:download/{chemin.name}", file_data)
                 except FileNotFoundError as err:
                     send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
 

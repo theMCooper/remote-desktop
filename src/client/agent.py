@@ -2,7 +2,15 @@ import socket
 import time
 from client.config import ADDR, logger
 from common.config import DISCONNECT_MESSAGE, FORMAT
-from common.protocol import TYPE_FILE, TYPE_IMAGE, TYPE_TEXT, send_message, recv_message
+from common.protocol import (
+    TYPE_ERROR,
+    TYPE_FILE,
+    TYPE_IMAGE,
+    TYPE_TEXT,
+    send_message,
+    recv_message,
+    read_file_bytes,
+)
 
 AGENT_COMMANDS: dict[str, str] = {
     "help": "Affiche la liste des commandes disponibles.",
@@ -66,6 +74,13 @@ def executive_loop():
                 send_message(connection, TYPE_TEXT, DISCONNECT_MESSAGE.encode(FORMAT))
                 connection.close()
                 break
+            elif len(cmd) == 2 and cmd[0] == "download":
+                try:
+                    file_data = read_file_bytes(cmd[1])
+                    send_message(connection, f"{TYPE_FILE}:{cmd[1]}", file_data)
+                except FileNotFoundError as err:
+                    send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
+
             elif cmd[0] == "":
                 send_message(connection, TYPE_TEXT, "".encode(FORMAT))
             else:

@@ -2,7 +2,7 @@ import socket
 import threading
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
-from common.protocol import send_message, recv_message, TYPE_FILE, TYPE_TEXT, TYPE_IMAGE
+from common.protocol import TYPE_ERROR, send_message, recv_message, TYPE_FILE, TYPE_TEXT, TYPE_IMAGE
 
 agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
 agents_lock = threading.Lock()
@@ -87,10 +87,16 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
                 break
             else:
                 logger.info(txt)
-        elif msg_type == TYPE_FILE:
-            pass
+        elif msg_type == TYPE_ERROR:
+            err = data.decode(FORMAT)
+            logger.warning(err)
+        elif msg_type.startswith(TYPE_FILE):
+            filename = msg_type.split(":")[1]
+            with open(filename, "wb") as f:
+                f.write(data)
         elif msg_type == TYPE_IMAGE:
-            pass
+            with open("screenshoot.jpg", "wb") as f:
+                f.write(data)
         else:
             logger.warning("le type du message pas pris en charge")
 

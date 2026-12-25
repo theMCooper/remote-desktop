@@ -97,7 +97,11 @@ def executive_loop():
                         FORMAT
                     ),
                 )
-        elif type_msg == TYPE_FILE:
+        elif type_msg.startswith(TYPE_FILE):
             save_file_bytes(type_msg.split(":")[1], data_msg)
+
         elif type_msg == TYPE_IMAGE:
             pass
+
+        else:
+            send_message(connection, TYPE_ERROR, "Type du message pas pris en charge".encode(FORMAT))

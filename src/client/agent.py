@@ -8,6 +8,7 @@ from common.protocol import (
     TYPE_FILE,
     TYPE_IMAGE,
     TYPE_TEXT,
+    save_file_bytes,
     send_message,
     recv_message,
     read_file_bytes,
@@ -82,7 +83,10 @@ def executive_loop():
                     send_message(connection, f"{TYPE_FILE}:download/{chemin.name}", file_data)
                 except FileNotFoundError as err:
                     send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
-
+            elif len(cmd) == 3 and cmd[0] == "upload":
+                src = cmd[1]
+                dst = cmd[2]
+                send_message(connection, TYPE_TEXT, f"{TYPE_FILE}:{src}:{dst}".encode(FORMAT))
             elif cmd[0] == "":
                 send_message(connection, TYPE_TEXT, "".encode(FORMAT))
             else:
@@ -94,6 +98,6 @@ def executive_loop():
                     ),
                 )
         elif type_msg == TYPE_FILE:
-            pass
+            save_file_bytes(type_msg.split(":")[1], data_msg)
         elif type_msg == TYPE_IMAGE:
             pass

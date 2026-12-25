@@ -1,4 +1,5 @@
 .venv/
+download/
 .idea/
 __pycache__/
 *.pyc

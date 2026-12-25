@@ -2,8 +2,16 @@ import socket
 import threading
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
-from common.protocol import TYPE_ERROR, send_message, recv_message, TYPE_FILE, TYPE_TEXT, TYPE_IMAGE
-from pathlib import Path
+from common.protocol import (
+    TYPE_ERROR,
+    read_file_bytes,
+    save_file_bytes,
+    send_message,
+    recv_message,
+    TYPE_FILE,
+    TYPE_TEXT,
+    TYPE_IMAGE,
+)
 
 
 agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
@@ -72,8 +80,10 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
     connected = True
     while connected:
         cmd = input(f"rat agent {aid}> ").strip().encode(FORMAT)
+
         if cmd.decode(FORMAT) == "exit":
             break
+
         try:
             send_message(connection, TYPE_TEXT, cmd)
             msg_type, data = recv_message(connection)
@@ -81,24 +91,34 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
             logger.warning(f"Connexion perdue avec l'agent {aid}")
             connected = False
             break
+
         if msg_type == TYPE_TEXT:
             txt = data.decode(FORMAT)
             if txt == DISCONNECT_MESSAGE:
                 logger.warning(f"L'agent {aid} s'est déconnecté")
                 connected = False
                 break
+            elif txt.startswith(TYPE_FILE):
+                file_chemin = txt.split(":")
+                try:
+                    file_data = read_file_bytes(file_chemin[1])
+                    send_message(connection, f"{TYPE_FILE}:{file_chemin[2]}", file_data)
+                except FileNotFoundError as err:
+                    logger.warning(f"{err}")
             else:
                 logger.info(txt)
+
         elif msg_type == TYPE_ERROR:
             err = data.decode(FORMAT)
             logger.warning(err)
+
         elif msg_type.startswith(TYPE_FILE):
-            chemin = Path(msg_type.split(":")[1])
-            chemin.parent.mkdir(parents=True, exist_ok=True)
-            chemin.write_bytes(data)
+            save_file_bytes(msg_type.split(":")[1], data)
+
         elif msg_type == TYPE_IMAGE:
             with open("screenshoot.jpg", "wb") as f:
                 f.write(data)
+
         else:
             logger.warning("le type du message pas pris en charge")
 

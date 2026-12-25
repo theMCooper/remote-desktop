@@ -35,4 +35,5 @@ def read_file_bytes(chemin: str) -> bytes:
 def save_file_bytes(chemin_destination: str, data: bytes) -> None:
     """Écrit des données binaires dans un fichier."""
     destination = Path(chemin_destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(data)

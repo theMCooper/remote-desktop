@@ -1,5 +1,20 @@
+import os
 import socket
 import struct
+import sys
+from cryptography.fernet import Fernet
+from dotenv import load_dotenv
+
+load_dotenv()
+
+secret_key = os.getenv("RAT_SECRET_KEY")
+if not secret_key:
+    sys.exit("Erreur : la variable RAT_SECRET_KEY est manquante dans le fichier .env")
+
+try:
+    cipher = Fernet(secret_key.encode())
+except ValueError:
+    sys.exit("Erreur : la clé RAT_SECRET_KEY dans le fichier .env n'est pas une clé Fernet valide")
 
 HEADER_FORMAT = "!I"
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
@@ -17,13 +32,16 @@ def recv_exact(sock: socket.socket, size: int) -> bytes:
 
 
 def send_packet(sock: socket.socket, payload: bytes) -> None:
-    """Envoie un paquet précédé de sa taille sur 4 octets."""
-    header = struct.pack(HEADER_FORMAT, len(payload))
-    sock.sendall(header + payload)
+    """Chiffre un paquet et l'envoie précédé de sa taille sur 4 octets."""
+    encrypted = cipher.encrypt(payload)
+    header = struct.pack(HEADER_FORMAT, len(encrypted))
+    sock.sendall(header + encrypted)
 
 
 def recv_packet(sock: socket.socket) -> bytes:
-    """Reçoit un paquet complet en lisant d'abord sa taille, puis son contenu."""
+    """Reçoit un paquet complet en lisant d'abord sa taille, puis le déchiffre."""
     header = recv_exact(sock, HEADER_SIZE)
     (payload_size,) = struct.unpack(HEADER_FORMAT, header)
-    return recv_exact(sock, payload_size)
+    encrypted = recv_exact(sock, payload_size)
+    return cipher.decrypt(encrypted)
+

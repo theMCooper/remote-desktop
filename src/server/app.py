@@ -1,6 +1,9 @@
 import socket
 import threading
 import time
+import cv2
+import numpy as np
+from client.capture import webcam_stream
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
 from common.protocol import (
@@ -13,6 +16,7 @@ from common.protocol import (
     TYPE_TEXT,
     TYPE_IMAGE,
 )
+from server.viewer import view_webcam_stream
 
 
 agents: dict[int, tuple[socket.socket, tuple[str, int]]] = {}
@@ -84,15 +88,18 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
 
         if cmd.decode(FORMAT) == "exit":
             break
-
+        
         try:
             send_message(connection, TYPE_TEXT, cmd)
+            if cmd.decode(FORMAT) == "webcam_stream":
+                view_webcam_stream(connection)
+                continue
             msg_type, data = recv_message(connection)
         except (ConnectionError, OSError):
             logger.warning(f"Connexion perdue avec l'agent {aid}")
             connected = False
             break
-
+        
         if msg_type == TYPE_TEXT:
             txt = data.decode(FORMAT)
             if txt == DISCONNECT_MESSAGE:
@@ -109,16 +116,24 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
             else:
                 logger.info(txt)
 
+
         elif msg_type == TYPE_ERROR:
             err = data.decode(FORMAT)
             logger.warning(err)
 
         elif msg_type.startswith(TYPE_FILE):
             save_file_bytes(msg_type.split(":")[1], data)
+        
         elif msg_type == TYPE_IMAGE:
             image_path = f"screen/{time.strftime('%d-%m-%Y-H-%M-%S', time.localtime())}.jpg"
             save_file_bytes(f"{image_path}", data)
             logger.info(f"l'image à était enregistrer dans {image_path}")
+            img = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+            if img != None:
+                cv2.imshow(f"Agent {aid}",img)
+                cv2.waitKey(0)
+                cv2.destroyAllWindows()
+        
         else:
             logger.warning("le type du message pas pris en charge")
 

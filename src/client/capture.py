@@ -1,8 +1,12 @@
 import mss
 import io
 import cv2
+import wave
+import socket
+import sounddevice as sd
 from PIL import Image
-
+from common.protocol import recv_message,send_message,TYPE_ERROR,TYPE_IMAGE,TYPE_TEXT,FORMAT
+from pynput import keyboard
 
 def take_screenshot() -> bytes:
     """Prend une capture d'écran (écran principal) et la retourne en JPEG (bytes)."""
@@ -33,3 +37,47 @@ def webcam_snapshot() -> bytes:
         return encoded.tobytes()
     finally:
         cap.release()
+
+def webcam_stream(connection: socket.socket) -> None:
+    """Diffuse la webcam frame par frame jusqu'à recevoir 'stop' du serveur."""
+    cap = cv2.VideoCapture(0)
+    if not cap.isOpened():
+        send_message(connection, TYPE_ERROR, "Impossible d'ouvrir la webcam.".encode(FORMAT))
+        return
+
+    try:
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                send_message(connection, TYPE_ERROR, "Erreur lecture webcam.".encode(FORMAT))
+                break
+
+            ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 60])
+            if not ok:
+                continue
+
+            # Envoie la frame puis attend l'ordre du serveur ("next" ou "stop")
+            send_message(connection, TYPE_IMAGE, encoded.tobytes())
+            msg_type, data = recv_message(connection)
+            if msg_type == TYPE_TEXT and data.decode(FORMAT) == "stop":
+                break
+    finally:
+        cap.release()
+
+
+def record_audio(seconds: int, sample_rate: int = 44100) -> bytes:
+    """Enregistre le microphone pendant `seconds` secondes et retourne un fichier WAV en bytes."""
+    recording = sd.rec(
+        int(seconds * sample_rate),
+        samplerate=sample_rate,
+        channels=1,
+        dtype="int16",
+    )
+    sd.wait()
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(recording.tobytes())
+    return buffer.getvalue()

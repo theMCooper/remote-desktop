@@ -1,5 +1,6 @@
 .venv/
 download/
+screen/
 .idea/
 __pycache__/
 *.pyc

@@ -1,5 +1,6 @@
 import socket
 import threading
+import time
 from server.config import WINDOW_TITLE, logger, ADDR, SERVER, DEFAULT_PORT
 from common.config import DISCONNECT_MESSAGE, FORMAT
 from common.protocol import (
@@ -114,11 +115,10 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
 
         elif msg_type.startswith(TYPE_FILE):
             save_file_bytes(msg_type.split(":")[1], data)
-
         elif msg_type == TYPE_IMAGE:
-            with open("screenshoot.jpg", "wb") as f:
-                f.write(data)
-
+            image_path = f"screen/{time.strftime('%d-%m-%Y-H-%M-%S', time.localtime())}.jpg"
+            save_file_bytes(f"{image_path}", data)
+            logger.info(f"l'image à était enregistrer dans {image_path}")
         else:
             logger.warning("le type du message pas pris en charge")
 

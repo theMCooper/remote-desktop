@@ -1,10 +1,9 @@
 import logging
 import socket
-from common.config import DEFAULT_PORT, LOG_FILE, LOG_LEVEL
+from common.config import DEFAULT_HOST, DEFAULT_PORT, LOG_FILE, LOG_LEVEL
 from common.logger import setup_logging
 
-
-SERVER = socket.gethostbyname(socket.gethostname())
+SERVER = DEFAULT_HOST
 ADDR = (SERVER, DEFAULT_PORT)
 
 # --- Affichage (Viewer) ---

@@ -112,7 +112,8 @@ def executive_loop():
                 webcam_stream(connection)
             elif len(cmd) ==2 and cmd[0] == "record_audio":
                 try:
-                    send_message(connection,TYPE_FILE,record_audio(int(cmd[1])))
+                    filename = time.strftime("%d-%m-%Y-%H-%M-%S", time.localtime())
+                    send_message(connection,f"{TYPE_FILE}:audio/{filename}",record_audio(int(cmd[1])))
                 except Exception as err:
                     send_message(connection, TYPE_ERROR, f"Erreur:{err}".encode(FORMAT))
 

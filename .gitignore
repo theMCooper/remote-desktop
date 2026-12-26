@@ -1,6 +1,7 @@
 .venv/
 download/
 screen/
+audio/
 .idea/
 __pycache__/
 *.pyc

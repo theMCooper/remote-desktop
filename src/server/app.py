@@ -125,11 +125,11 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
             save_file_bytes(msg_type.split(":")[1], data)
         
         elif msg_type == TYPE_IMAGE:
-            image_path = f"screen/{time.strftime('%d-%m-%Y-H-%M-%S', time.localtime())}.jpg"
+            image_path = f"screen/{time.strftime('%d-%m-%Y-%H-%M-%S', time.localtime())}.jpg"
             save_file_bytes(f"{image_path}", data)
             logger.info(f"l'image à était enregistrer dans {image_path}")
             img = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
-            if img != None:
+            if img is not None:
                 cv2.imshow(f"Agent {aid}",img)
                 cv2.waitKey(0)
                 cv2.destroyAllWindows()

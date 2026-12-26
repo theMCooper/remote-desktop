@@ -18,7 +18,7 @@ AGENT_COMMANDS: dict[str, str] = {
     "screenshot": "Prend une capture d'écran de la machine cible.",
     "search <nom>": "Recherche un fichier sur la machine cible.",
     "hashdump": "Récupère la base SAM (Windows) ou le fichier shadow (Linux).",
-    "keylogger": "Enregistre les frappes clavier de la machine cible.",
+    "keylogger <start/stop/dump>": "Enregistre les frappes clavier de la machine cible.",
     "webcam_snapshot": "Prend une photo à l'aide de la webcam.",
     "webcam_stream": "Diffuse en direct le flux vidéo de la webcam.",
     "record_audio <sec>": "Enregistre l'audio à l'aide du microphone.",

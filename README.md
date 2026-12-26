@@ -84,7 +84,7 @@ poetry run agent
 | Commande | Description |
 | :--- | :--- |
 | `shell` | Ouvre un shell bash ou cmd interactif|
-| `download <distant> <local>` | Télécharge un fichier depuis l'agent vers le serveur |
+| `download <distant>` | Télécharge un fichier depuis l'agent vers le serveur |
 | `upload <local> <distant>` | Envoie un fichier du serveur vers l'agent |
 | `screenshot` | Prend une capture d'écran |
 | `webcam_snapshot` | Prend une photo avec la webcam de l'agent |

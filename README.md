@@ -37,7 +37,7 @@ src/
 1. **Cloner le dépôt :**
 
    ```bash
-   git clone <url-du-depot>
+   git clone https://github.com/theMCooper/remote-desktop
    cd remote-desktop
    ```
 
@@ -83,10 +83,10 @@ poetry run agent
 
 | Commande | Description |
 | :--- | :--- |
-| `shell` | Exécute une commande système sur l'agent et renvoie la sortie |
+| `shell` | Ouvre un shell bash ou cmd interactif|
 | `download <distant> <local>` | Télécharge un fichier depuis l'agent vers le serveur |
 | `upload <local> <distant>` | Envoie un fichier du serveur vers l'agent |
-| `screenshot` | Prend une capture d'écran (Windows, X11) |
+| `screenshot` | Prend une capture d'écran |
 | `webcam_snapshot` | Prend une photo avec la webcam de l'agent |
 | `webcam_stream` | Ouvre un flux vidéo en direct depuis la webcam (`q` pour quitter) |
 | `record_audio <secondes>` | Enregistre le microphone de l'agent |
@@ -97,4 +97,4 @@ poetry run agent
 
 ## Sécurité
 
-* Toutes les communications TCP transitent chiffrées via **AES-128 + HMAC (`cryptography.fernet`)** directement dans `network.py`.
+* Toutes les communications TCP transitent chiffrées via **AES-128 + HMAC (`cryptography.fernet`)**.

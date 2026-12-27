@@ -53,10 +53,12 @@ def show_help() -> None:
   help                         : Affiche ce menu d'aide
   exit                         : Arrête le serveur
 
-zsh:1: command not found: q
+
+=== Commandes agents ===
   shell                        : Ouvre un shell interractif
   download <distant>           : Télécharge un fichier depuis l'agent
   upload <local> <distant>     : Envoie un fichier vers l'agent
+  search <fichier>             : Cherche un fichier dpuis l'agent
   screenshot                   : Capture l'écran de l'agent
   webcam_snapshot              : Prend une photo avec la webcam
   webcam_stream                : Lance le flux vidéo webcam ('q' pour quitter)
@@ -73,7 +75,7 @@ def command_loop(server_sock: socket.socket) -> None:
         cmd = input("server> ").strip().lower().split(" ")
         if cmd[0] == "help":
             show_help()
-        if cmd[0] == "list":
+        elif cmd[0] == "list":
             with agents_lock:
                 if not agents:
                     logger.info("Aucun agent connecté.")

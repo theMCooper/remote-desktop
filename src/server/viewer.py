@@ -3,7 +3,7 @@ import numpy as np
 import socket
 from common.config import FORMAT
 from common.protocol import TYPE_ERROR, TYPE_IMAGE, TYPE_TEXT, recv_message, send_message
-
+from server.config import logger
 
 def view_webcam_stream(connection: socket.socket, window_name: str = "Webcam Stream") -> None:
     """Reçoit et affiche les frames webcam jusqu'à l'appui sur 'q'."""
@@ -11,7 +11,7 @@ def view_webcam_stream(connection: socket.socket, window_name: str = "Webcam Str
         msg_type, data = recv_message(connection)
 
         if msg_type == TYPE_ERROR:
-            print(f"[Erreur webcam] {data.decode(FORMAT)}")
+            logger.info(f"[Erreur webcam] {data.decode(FORMAT)}")
             break
 
         if msg_type != TYPE_IMAGE:

@@ -53,7 +53,7 @@ def show_help() -> None:
   help                         : Affiche ce menu d'aide
   exit                         : Arrête le serveur
 
-=== Commandes agent (une fois connecté) ===
+zsh:1: command not found: q
   shell                        : Ouvre un shell interractif
   download <distant>           : Télécharge un fichier depuis l'agent
   upload <local> <distant>     : Envoie un fichier vers l'agent
@@ -64,7 +64,7 @@ def show_help() -> None:
   keylogger start|stop|dump    : Contrôle le keylogger
   shutdown                     : Ferme la session et arrête l'agent
 """
-    print(aide)
+    logger.info(aide)
 
 def command_loop(server_sock: socket.socket) -> None:
     """Tourne dans le thread principal pour lire tes commandes."""

@@ -115,6 +115,7 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
         try:
             send_message(connection, TYPE_TEXT, cmd)
             if cmd.decode(FORMAT) == "webcam_stream":
+                logger.info("tape 'q' pour quitter le stream")
                 view_webcam_stream(connection)
                 continue
             msg_type, data = recv_message(connection)
@@ -153,8 +154,14 @@ def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) 
             logger.info(f"l'image à était enregistrer dans {image_path}")
             img = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
             if img is not None:
-                cv2.imshow(f"Agent {aid}",img)
-                cv2.waitKey(0)
+                win_name = f"Agent {aid}"
+                cv2.imshow(win_name,img)
+                try:
+                    while cv2.getWindowProperty(win_name, cv2.WND_PROP_VISIBLE) >= 1:
+                        if cv2.waitKey(50) != -1:
+                            break
+                except:
+                    pass
                 cv2.destroyAllWindows()
         
         else:

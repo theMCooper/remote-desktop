@@ -20,7 +20,12 @@ from client.capture import record_audio, take_screenshot, webcam_snapshot, webca
 def main() -> None:
     """fonction main de l'agent"""
     logger.info("lancement de l'agent")
-    executive_loop()
+    while True:
+        try:
+            executive_loop()
+            break
+        except Exception as err:
+            logger.warning(f"{err}")
     logger.info("fermeture de l'agent")
 
 
@@ -141,3 +146,4 @@ def executive_loop():
 
         else:
             send_message(connection, TYPE_ERROR, "Type du message pas pris en charge".encode(FORMAT))
+

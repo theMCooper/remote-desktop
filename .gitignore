@@ -1,4 +1,8 @@
+.pytest_cache/
 .venv/
+dist/
+build/
+.github/
 download/
 screen/
 audio/
@@ -13,3 +17,7 @@ report.pdf
 *.nix
 app.log
 .env
+
+dist/
+build/
+*.spec

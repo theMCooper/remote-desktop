@@ -147,3 +147,6 @@ def executive_loop():
         else:
             send_message(connection, TYPE_ERROR, "Type du message pas pris en charge".encode(FORMAT))
 
+if __name__ == "__main__":
+    main()
+

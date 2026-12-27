@@ -1,0 +1,45 @@
+name: Build Agent Windows
+
+on:
+  workflow_dispatch: # Permet de lancer le build manuellement depuis l'onglet Actions
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Installer Poetry
+        run: pip install poetry
+
+      - name: Installer les dépendances
+        run: poetry install
+
+      - name: Créer le fichier .env depuis les Secrets
+        shell: pwsh
+        run: Set-Content -Path .env -Value "RAT_SECRET_KEY=${{ secrets.RAT_SECRET_KEY }}"
+
+      - name: Compiler agent.exe avec PyInstaller
+        run: >
+          poetry run pyinstaller
+          --onefile
+          --paths src
+          --add-data ".env;."
+          --hidden-import=pynput.keyboard._win32
+          --hidden-import=pynput.mouse._win32
+          --name agent
+          src/client/agent.py
+
+      - name: Publier agent.exe en artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-windows
+          path: dist/agent.exe
+

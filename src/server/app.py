@@ -188,3 +188,7 @@ def start_server() -> None:
     )
     listener_thread.start()
     command_loop(server)
+
+if __name__ == "__main__":
+    main()
+

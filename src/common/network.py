@@ -2,10 +2,17 @@ import os
 import socket
 import struct
 import sys
+from pathlib import Path
 from cryptography.fernet import Fernet
 from dotenv import load_dotenv
 
-load_dotenv()
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    # Mode exécutable PyInstaller : lit le .env embarqué
+    env_path = Path(sys._MEIPASS) / ".env"
+    load_dotenv(dotenv_path=env_path)
+else:
+    # Mode normal (Poetry / Python)
+    load_dotenv()
 
 secret_key = os.getenv("RAT_SECRET_KEY")
 if not secret_key:

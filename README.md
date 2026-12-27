@@ -11,13 +11,16 @@ Outil d'administration à distance client/serveur en Python, avec communications
 ```text
 src/
 ├── common/
+│   ├── config.py      # Configuration globale (hôte, port, niveau et fichier de log)
 │   ├── network.py     # Envoi/réception de paquets TCP chiffrés (Fernet)
 │   ├── protocol.py    # Constantes et types de messages du protocole
-│   └── logger.py      # Configuration des logs
+│   └── logger.py      # Configuration centralisée des logs (terminal + logs/app.log)
 ├── client/
+│   ├── config.py      # Configuration de l'agent (IP serveur, capture, logger AGENT)
 │   ├── agent.py       # Boucle principale de l'agent
 │   └── capture.py     # Screenshot, webcam, audio et keylogger
 └── server/
+    ├── config.py      # Configuration du serveur (affichage)
     ├── app.py         # Serveur multi-agents et interface en ligne de commande
     ├── controller.py  # Gestion des commandes côté serveur
     └── viewer.py      # Affichage du flux webcam (OpenCV)
@@ -29,6 +32,7 @@ src/
 
 * **Python 3.12+**
 * **Poetry** (gestion des dépendances)
+* Compatible **Windows** et **Linux**
 
 ---
 
@@ -61,7 +65,7 @@ src/
 
    *(Le serveur et l'agent refusent de démarrer si cette variable est absente ou invalide.)*
 
-4. **Configurer l'adresse du serveur côté agent :** Avant de lancer l'agent, pensez à modifier l'adresse IP  du serveur dans la configuration de l'agent (variable SERVER dans`src/client/config.py`) afin qu'il pointe bien vers votre serveur et ne tente pas de se connecter n'importe où.
+4. **Configurer l'adresse du serveur côté agent :** Avant de lancer l'agent, pensez à modifier l'adresse IP du serveur dans la configuration de l'agent (variable `SERVER` dans `src/client/config.py`) afin qu'il pointe bien vers votre serveur et ne tente pas de se connecter n'importe où.
 
 ---
 
@@ -79,13 +83,26 @@ poetry run server
 poetry run agent
 ```
 
+### Commandes serveur
+
+| Commande | Description |
+| :--- | :--- |
+| `list` | Affiche la liste des agents connectés |
+| `interact agent <id>` | Ouvre une session interactive avec l'agent `<id>` |
+| `help` | Affiche le menu d'aide |
+| `exit` | Arrête proprement le serveur |
+
 ### Commandes disponibles (une fois connecté à un agent)
 
 | Commande | Description |
 | :--- | :--- |
-| `shell` | Ouvre un shell bash ou cmd interactif|
+| `help` | Affiche la liste des commandes disponibles |
+| `shell` | Ouvre un shell bash ou cmd interactif |
+| `ipconfig` | Récupère la configuration réseau de la machine distante |
 | `download <distant>` | Télécharge un fichier depuis l'agent vers le serveur |
 | `upload <local> <distant>` | Envoie un fichier du serveur vers l'agent |
+| `search <nom_fichier>` | Recherche un fichier sur la machine distante |
+| `hashdump` | Récupère la base SAM (Windows) ou `/etc/shadow` (Linux) |
 | `screenshot` | Prend une capture d'écran |
 | `webcam_snapshot` | Prend une photo avec la webcam de l'agent |
 | `webcam_stream` | Ouvre un flux vidéo en direct depuis la webcam (`q` pour quitter) |
@@ -95,6 +112,8 @@ poetry run agent
 
 ---
 
-## Sécurité
+## Journalisation & Sécurité
 
-* Toutes les communications TCP transitent chiffrées via **AES-128 + HMAC (`cryptography.fernet`)**.
+* **Chiffrement :** Toutes les communications TCP transitent chiffrées via **AES-128 + HMAC (`cryptography.fernet`)** directement dans `network.py`.
+* **Gestion des secrets :** La clé secrète est chargée via `.env` (`python-dotenv`) et n'est jamais commitée dans le dépôt.
+* **Logs :** Les événements de l'agent (`AGENT`) sont enregistrés simultanément dans le terminal et dans `logs/app.log`.

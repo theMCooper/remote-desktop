@@ -7,17 +7,13 @@ from common.config import LOG_LEVEL
 
 
 def setup_logging(
-    role: str,
-    instance_id: str | None = None,
     log_file: str = "logs/app.log",
     level: str = LOG_LEVEL,
 ) -> None:
     """Configure la journalisation vers le terminal et un fichier unique."""
     log_path = Path(log_file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    tag = instance_id or f"{socket.gethostname()}:{os.getpid()}"
-    log_format = f"%(asctime)s | [{role.upper():<6} | {tag}] | %(levelname)-8s | %(threadName)s | %(message)s"
+    log_format = "%(asctime)s | %(name)-6s | %(levelname)-8s | %(message)s"
 
     logging.basicConfig(
         level=getattr(logging, level.upper(), logging.INFO),

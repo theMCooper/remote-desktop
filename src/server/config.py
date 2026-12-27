@@ -12,5 +12,5 @@ WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 
 # --- Initialisation du logger Serveur ---
-setup_logging("SERVER", log_file=LOG_FILE, level=LOG_LEVEL)
-logger = logging.getLogger("server")
+setup_logging( log_file=LOG_FILE, level=LOG_LEVEL)
+logger = logging.getLogger("SERVER")

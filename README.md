@@ -10,27 +10,27 @@ Outil d'administration à distance client/serveur en Python, avec communications
 
 ```text
 src/
-├── common/
-│   ├── config.py      # Configuration globale (hôte, port, niveau et fichier de log)
-│   ├── network.py     # Envoi/réception de paquets TCP chiffrés (Fernet)
-│   ├── protocol.py    # Constantes et types de messages du protocole
-│   └── logger.py      # Configuration centralisée des logs (terminal + logs/app.log)
-├── client/
-│   ├── config.py      # Configuration de l'agent (IP serveur, capture, logger AGENT)
-│   ├── agent.py       # Boucle principale de l'agent
-│   └── capture.py     # Screenshot, webcam, audio et keylogger
-└── server/
-    ├── config.py      # Configuration du serveur (affichage)
-    ├── app.py         # Serveur multi-agents et interface en ligne de commande
-    ├── controller.py  # Gestion des commandes côté serveur
-    └── viewer.py      # Affichage du flux webcam (OpenCV)
+├── common/              # Code partagé entre l'agent et le serveur
+│   ├── config.py        # Configuration globale (hôte, port, niveau et fichier de log)
+│   ├── network.py       # Envoi/réception de paquets TCP chiffrés (Fernet) + framing longueur-préfixée
+│   ├── protocol.py      # Types de messages + (dé)sérialisation des messages et des fichiers
+│   └── logger.py        # Configuration centralisée des logs (terminal + logs/app.log)
+├── client/              # Agent (machine contrôlée)
+│   ├── config.py        # Configuration de l'agent (adresse du serveur, capture, logger AGENT)
+│   ├── agent.py         # Boucle principale : connexion au serveur (avec reconnexion) et routage des commandes
+│   ├── controller.py    # Implémentation des commandes côté agent (config réseau, recherche de fichier, shell, aide…)
+│   └── capture.py       # Fonctions de capture de la machine : écran, webcam, audio, frappes clavier
+└── server/              # Serveur (poste opérateur)
+    ├── config.py        # Configuration du serveur (fenêtre d'affichage)
+    ├── app.py           # Serveur multi-agents : accepte les connexions, envoie les commandes, CLI
+    └── viewer.py        # Affichage du flux webcam (OpenCV)
 ```
 
 ---
 
 ## Prérequis
 
-* **Python 3.12+**
+* **Python 3.14+** (conforme à `pyproject.toml` : `>=3.14,<3.16`)
 * **Poetry** (gestion des dépendances)
 * Compatible **Windows** et **Linux**
 
@@ -65,7 +65,7 @@ src/
 
    *(Le serveur et l'agent refusent de démarrer si cette variable est absente ou invalide.)*
 
-4. **Configurer l'adresse du serveur côté agent :** Avant de lancer l'agent, pensez à modifier l'adresse IP du serveur dans la configuration de l'agent (variable `SERVER` dans `src/client/config.py`) afin qu'il pointe bien vers votre serveur et ne tente pas de se connecter n'importe où.
+4. **Configurer l'adresse du serveur côté agent :** Avant de lancer l'agent, modifiez l'adresse IP du serveur dans la configuration de l'agent (variable `SERVER` dans `src/client/config.py`) afin qu'il pointe bien vers votre serveur.
 
 ---
 
